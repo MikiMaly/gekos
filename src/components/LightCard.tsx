@@ -38,7 +38,16 @@ function phaseIcon(p: LightPlan) {
 }
 
 /**
- * Rozbalitelný celý plán: všechny body s časem, odstínem a R/G/B/W.
+ * Sousední body se stejným názvem jsou jedna fáze (redroom 21:45 a 22:45 je
+ * celý ten čas mezi nimi), v seznamu je proto jen první. Stejně to slučuje
+ * i gekoni_svetlo.jinja v HA, takže faze_od sedí na řádek seznamu.
+ */
+function mergePhases(points: LightPoint[]): LightPoint[] {
+  return points.filter((p, i) => i === 0 || p.faze !== points[i - 1].faze);
+}
+
+/**
+ * Rozbalitelný celý plán: všechny fáze s časem, odstínem a R/G/B/W.
  * Aktuální fáze je zvýrazněná, ty před ní (podle hodin) jsou ztlumené.
  */
 function ScheduleList({ points, current }: { points: LightPoint[]; current: LightPlan | null }) {
@@ -135,7 +144,7 @@ export default function LightCard() {
 
   const Icon = plan ? phaseIcon(plan) : Lightbulb;
   const swatch = plan ? swatchColor(plan) : null;
-  const schedule = data?.schedule ?? null;
+  const schedule = data?.schedule ? mergePhases(data.schedule) : null;
 
   return (
     <div className={'hub-card p-5 ' + (problem ? 'hub-edge-warn' : '')}>
