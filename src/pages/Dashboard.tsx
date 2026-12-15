@@ -3,6 +3,7 @@ import { StickyNote } from 'lucide-react';
 import { api, type DashboardResponse } from '../lib/api';
 import GeckoCard from '../components/GeckoCard';
 import MistingWidget from '../components/MistingWidget';
+import LightCard from '../components/LightCard';
 import DayNotesPanel from '../components/DayNotesPanel';
 import CalendarBoard from '../components/CalendarBoard';
 import GeckoShell from '../components/GeckoShell';
@@ -104,8 +105,11 @@ export default function GeckosDashboard() {
         <section className="hub-card px-4 py-3 xl:col-span-4 xl:min-h-0 xl:overflow-y-auto xl:flex xl:flex-col">
           <CalendarBoard reloadKey={data} />
         </section>
-        <div className="xl:self-start">
+        {/* Světlo si data tahá samo (z HA přes hub), takže když HA mlčí,
+            spadne nanejvýš tahle karta, ne dashboard. */}
+        <div className="xl:self-start flex flex-col gap-4">
           <MistingWidget today={data.misting_today} onChange={load} />
+          <LightCard />
         </div>
       </div>
     </GeckoShell>

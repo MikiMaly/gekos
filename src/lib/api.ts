@@ -135,3 +135,30 @@ export interface DashboardResponse {
     nahodne: { count: number; latest_ts: string | null; latest_source: MistingSource | null };
   };
 }
+
+// Fáze světla gekonů z Home Assistanta (GET /api/geckos/light). Shodné
+// s LightResponse ve functions/_lib/light.ts — měníš tam, měň i tady.
+export interface LightPlan {
+  faze: string;
+  faze_od: string;
+  faze_cislo: number;
+  dalsi_faze: string;
+  dalsi_od: string;
+  prubeh_prechodu_pct: number;
+  r: number;
+  g: number;
+  b: number;
+  w: number;
+}
+
+export interface LightResponse {
+  status: 'ok' | 'stale' | 'unavailable' | 'never';
+  state: string | null;
+  plan: LightPlan | null;
+  received_at: string | null;
+  stale_after_min: number;
+}
+
+export const lightApi = {
+  get: () => req<LightResponse>('/light'),
+};
