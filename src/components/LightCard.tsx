@@ -231,15 +231,11 @@ export default function LightCard() {
         </>
       )}
 
-      {data && data.status !== 'never' && (
-        <p className="text-[11px] leading-snug text-muted-foreground mt-3">
-          {status === 'stale' && data.received_at ? (
-            <span className="text-apricot">
-              Home Assistant se neozval od {when(data.received_at)}.{' '}
-            </span>
-          ) : null}
-          Plán z aplikace Sinkor, ne změřený stav světla
-          {status !== 'stale' && data.received_at ? ` · ${when(data.received_at)}` : ''}.
+      {/* Poznámku „plán ze Sinkoru, ne změřený stav" uživatel nechtěl;
+          zůstává jen varování, když HA přestane posílat. */}
+      {status === 'stale' && data?.received_at && (
+        <p className="text-[11px] leading-snug text-apricot mt-3">
+          Home Assistant se neozval od {when(data.received_at)}.
         </p>
       )}
     </div>
