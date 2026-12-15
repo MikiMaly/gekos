@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Lightbulb, Moon, Sun, Sunrise, Sunset, ArrowRight } from 'lucide-react';
-import { lightApi, type LightPlan, type LightResponse } from '../lib/api';
+import { Lightbulb, Moon, Sun, Sunrise, Sunset, ArrowRight, ChevronDown } from 'lucide-react';
+import { lightApi, type LightPlan, type LightPoint, type LightResponse } from '../lib/api';
 import { formatDateTime, formatTime } from '../lib/format';
 import { pragueDateString } from '../lib/time';
 
@@ -23,7 +23,7 @@ const CHANNELS: { key: 'r' | 'g' | 'b' | 'w'; label: string; color: string }[] =
 ];
 
 /** Přibližný odstín světla z plánu: bílý kanál přidá do všech tří. */
-function swatchColor(p: LightPlan): string | null {
+function swatchColor(p: Pick<LightPlan, 'r' | 'g' | 'b' | 'w'>): string | null {
   if (p.r + p.g + p.b + p.w === 0) return null;
   const ch = (x: number) => Math.round(Math.min(100, x + p.w * 0.9) * 2.55);
   return `rgb(${ch(p.r)} ${ch(p.g)} ${ch(p.b)})`;
@@ -37,6 +37,59 @@ function phaseIcon(p: LightPlan) {
   return Number(p.faze_od.slice(0, 2)) < 12 ? Sunrise : Sunset;
 }
 
+/**
+ * Rozbalitelný celý plán: všechny body s časem, odstínem a R/G/B/W.
+ * Aktuální fáze je zvýrazněná, ty před ní (podle hodin) jsou ztlumené.
+ */
+function ScheduleList({ points, current }: { points: LightPoint[]; current: LightPlan | null }) {
+  const idx = current ? points.findIndex((p) => p.od === current.faze_od && p.faze === current.faze) : -1;
+  return (
+    <div className="mt-3 border-t border-border pt-2">
+      <div className="grid grid-cols-[2.5rem_0.625rem_1fr_repeat(4,1.5rem)] items-center gap-x-1.5 gap-y-1 text-xs">
+        <span />
+        <span />
+        <span />
+        {CHANNELS.map((c) => (
+          <span key={c.key} className="hub-label text-right">
+            {c.label}
+          </span>
+        ))}
+        {points.map((p, i) => {
+          const sw = swatchColor(p);
+          const state = idx < 0 ? 'future' : i === idx ? 'now' : i < idx ? 'past' : 'future';
+          const tone =
+            state === 'now' ? 'text-foreground font-medium' : state === 'past' ? 'text-muted-foreground/60' : 'text-muted-foreground';
+          return (
+            <div
+              key={p.od + p.faze}
+              className={'contents ' + tone}
+              title={state === 'now' ? 'Právě teď' : state === 'past' ? 'Už proběhlo' : 'Teprve bude'}
+            >
+              <span className={'tabular-nums ' + (state === 'now' ? 'text-mint' : '')}>{p.od}</span>
+              <span
+                className="w-3 h-3 rounded-full border border-border"
+                style={{ background: sw ?? 'var(--hub-ink-4)' }}
+                aria-hidden
+              />
+              <span className="leading-tight first-letter:uppercase">
+                {p.faze}
+              </span>
+              {CHANNELS.map((c) => (
+                <span key={c.key} className="tabular-nums text-right">
+                  {p[c.key]}
+                </span>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-[11px] text-muted-foreground mt-2">
+        Hodnoty v % jsou body plánu, mezi nimi se světlo plynule přelévá.
+      </p>
+    </div>
+  );
+}
+
 function when(iso: string): string {
   return pragueDateString(new Date(iso)) === pragueDateString() ? formatTime(iso) : formatDateTime(iso);
 }
@@ -44,6 +97,7 @@ function when(iso: string): string {
 export default function LightCard() {
   const [data, setData] = useState<LightResponse | null>(null);
   const [failed, setFailed] = useState(false);
+  const [showPlan, setShowPlan] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -81,6 +135,7 @@ export default function LightCard() {
 
   const Icon = plan ? phaseIcon(plan) : Lightbulb;
   const swatch = plan ? swatchColor(plan) : null;
+  const schedule = data?.schedule ?? null;
 
   return (
     <div className={'hub-card p-5 ' + (problem ? 'hub-edge-warn' : '')}>
@@ -160,6 +215,20 @@ export default function LightCard() {
             ))}
           </div>
         </div>
+      )}
+
+      {schedule && (
+        <>
+          <button
+            onClick={() => setShowPlan((o) => !o)}
+            className="mt-3 w-full flex items-center justify-between gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            aria-expanded={showPlan}
+          >
+            <span>Celý plán ({schedule.length} fází)</span>
+            <ChevronDown className={'w-4 h-4 transition-transform ' + (showPlan ? 'rotate-180' : '')} />
+          </button>
+          {showPlan && <ScheduleList points={schedule} current={plan} />}
+        </>
       )}
 
       {data && data.status !== 'never' && (

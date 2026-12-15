@@ -1,3 +1,5 @@
+import { DEFAULT_MISTER, MISTER_SINCE, cyclesInWindow, misterFromRow, type MisterSettings } from '../../functions/_lib/mister';
+
 interface Env {
   DB: D1Database;
   BOT_TOKEN: string;
@@ -16,21 +18,24 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 // POZOR: zápis je podle časovače, ne měření. Rosič cronu nic nereportuje,
 // takže řádek znamená "cyklus měl proběhnout", ne "proběhl". Když rosič
 // vypadne (voda, elektrika), historie to nepozná — kontrola zůstává na mně.
-// Duplikát AUTO_MISTER z functions/_lib/types.ts — cron je samostatný worker
-// s vlastním bundlem, takže si konstanty drží u sebe. Měníš tady → měň i tam.
-const AUTO_MISTER_SINCE = '2026-06-01';
-const AUTO_MISTER_DURATION_SEC = 45;
-
-// Prague wall-time hodina cyklu → slot v historii. Prostřední cyklus vlastní
-// slot nemá, padá do 'nahodne'.
-const AUTO_MISTER_CYCLES: Record<number, 'rano' | 'vecer' | 'nahodne' | undefined> = {
-  6: 'rano',
-  14: 'nahodne',
-  22: 'vecer',
-};
-
+// Nastavení rosiče (interval, délka, časy) se mění v hubu a leží v D1
+// v tabulce mister_settings; logika cyklů je sdílená s hubem v
+// functions/_lib/mister.ts (wrangler ji přibalí do bundlu workeru).
 function autoMisterActive(ymd: string): boolean {
-  return ymd >= AUTO_MISTER_SINCE;
+  return ymd >= MISTER_SINCE;
+}
+
+// Cron běží každých 5 minut, každý běh zapíše cykly z posledních 5 minut.
+const CRON_WINDOW_MIN = 5;
+
+async function loadMisterSettings(env: Env): Promise<MisterSettings> {
+  try {
+    const row = await env.DB.prepare('SELECT * FROM mister_settings WHERE id = 1').first();
+    return misterFromRow(row);
+  } catch {
+    // Tabulka ještě neexistuje (hub ji založí při prvním otevření) → výchozí.
+    return { ...DEFAULT_MISTER };
+  }
 }
 
 // ─────────────── time helpers ─────────────────────────────────────────────
@@ -170,21 +175,20 @@ async function feedingStaleness(env: Env): Promise<Array<{ gecko: GeckoRow; days
 
 async function logAutoMisting(
   env: Env,
-  ymd: string,
-  hour: number,
-  part: 'rano' | 'vecer' | 'nahodne'
+  ts: string,
+  part: 'rano' | 'vecer' | 'nahodne',
+  durationSec: number
 ): Promise<void> {
-  const ts = pragueWallTimeToUtc(ymd, hour).toISOString();
   // OR IGNORE + partial unique index idx_misting_auto_unique (migrace 0007):
   // opakovaný běh téhle minuty ani překryv s backfillem 0008 nic nezduplikuje.
   const res = await env.DB.prepare(
     `INSERT OR IGNORE INTO misting_events (ts, part_of_day, done, source, duration_sec, note)
      VALUES (?, ?, 1, 'auto', ?, NULL)`
   )
-    .bind(ts, part, AUTO_MISTER_DURATION_SEC)
+    .bind(ts, part, durationSec)
     .run();
   if ((res.meta.changes ?? 0) > 0) {
-    console.log(`auto misting logged: ${ymd} ${hour}:00 → ${part}`);
+    console.log(`auto misting logged: ${ts} → ${part}`);
   }
 }
 
@@ -331,15 +335,20 @@ async function handleMistingCallback(env: Env, cb: TelegramCallbackQuery): Promi
 // ─────────────── scheduled dispatcher ─────────────────────────────────────
 
 async function runForTime(env: Env, ymd: string, hour: number, minute: number): Promise<void> {
-  const auto = autoMisterActive(ymd);
+  const mister = await loadMisterSettings(env);
+  const auto = mister.enabled && autoMisterActive(ymd);
 
   if (minute === 0) {
     await checkSheddingFollowups(env);
     if (hour === 11 || hour === 21) await checkFeedingStaleness(env, ymd);
-    // Cykly rosiče: 06:00 / 14:00 / 22:00 Praha.
-    if (auto) {
-      const part = AUTO_MISTER_CYCLES[hour];
-      if (part) await logAutoMisting(env, ymd, hour, part);
+  }
+  // Cykly rosiče podle nastavení z hubu: každý běh zapíše ty, které začaly
+  // v posledních 5 minutách (cyklus 06:03 zapíše běh v 06:05 s časem 06:03).
+  if (auto) {
+    const nowMs = pragueWallTimeToUtc(ymd, hour, minute).getTime();
+    for (const { cycle, minutesAgo } of cyclesInWindow(mister, hour, minute, CRON_WINDOW_MIN)) {
+      const ts = new Date(nowMs - minutesAgo * 60_000).toISOString();
+      await logAutoMisting(env, ts, cycle.part, mister.duration_sec);
     }
   }
   // Dotazy a předupozornění na mlžení dávají smysl jen dokud rosím ručně.
@@ -356,8 +365,10 @@ async function runForTime(env: Env, ymd: string, hour: number, minute: number): 
 }
 
 export default {
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    const { ymd, hour, minute } = pragueNow();
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // Plánovaný čas, ne Date.now(): běh zpožděný přes hranici minuty by jinak
+    // posunul 5minutové okno rosiče a cyklus by se nezapsal.
+    const { ymd, hour, minute } = pragueNow(new Date(event.scheduledTime));
     ctx.waitUntil(runForTime(env, ymd, hour, minute));
   },
 

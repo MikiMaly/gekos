@@ -108,7 +108,7 @@ export default function GeckosDashboard() {
         {/* Světlo si data tahá samo (z HA přes hub), takže když HA mlčí,
             spadne nanejvýš tahle karta, ne dashboard. */}
         <div className="xl:self-start flex flex-col gap-4">
-          <MistingWidget today={data.misting_today} onChange={load} />
+          <MistingWidget today={data.misting_today} mister={data.mister} onChange={load} />
           <LightCard />
         </div>
       </div>

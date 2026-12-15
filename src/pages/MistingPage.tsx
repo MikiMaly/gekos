@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bot, Cloud, Droplet, Hand, Trash2, X } from 'lucide-react';
 import type { MistingEvent, MistingSource } from '../lib/types';
 import { AUTO_MISTER } from '../lib/types';
-import { api } from '../lib/api';
+import { api, type MisterResponse } from '../lib/api';
+import { formatCycleTimes, formatInterval } from '../../functions/_lib/mister';
 import {
   formatDateWithWeekday,
   formatDuration,
@@ -35,6 +36,7 @@ export default function MistingHistory() {
   const [filter, setFilter] = useState<Filter>('vse');
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [mister, setMister] = useState<MisterResponse | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -53,6 +55,11 @@ export default function MistingHistory() {
     document.title = 'Mlžení · Gekoni';
     load();
   }, [load]);
+
+  // Nastavení rosiče jen pro text nahoře; když se nenačte, text bude obecnější.
+  useEffect(() => {
+    api.mister.get().then(setMister, () => setMister(null));
+  }, []);
 
   const remove = async (id: number) => {
     setDeleting(id);
@@ -98,8 +105,14 @@ export default function MistingHistory() {
         <Bot className="w-4 h-4 mt-0.5 shrink-0 text-aqua" />
         <span>
           Od {new Date(AUTO_MISTER.since).toLocaleDateString('cs-CZ')} rosí automatický rosič
-          každých {AUTO_MISTER.intervalHours} h po {AUTO_MISTER.durationSec} s (
-          {AUTO_MISTER.cycleHoursPrague.map((h) => `${h}:00`).join(' · ')}). Jeho zápisy jsou
+          {mister && mister.settings.enabled && (
+            <>
+              {' '}každých {formatInterval(mister.settings.interval_min)} po {mister.settings.duration_sec} s (
+              {formatCycleTimes(mister.cycles)})
+            </>
+          )}
+          {mister && !mister.settings.enabled && <> (teď je v hubu vypnutý)</>}
+          . Jeho zápisy jsou
           podle časovače, ne měření — když rosič vypadne, historie to nepozná.
         </span>
       </p>

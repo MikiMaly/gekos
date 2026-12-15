@@ -31,12 +31,24 @@ export interface LightPlan {
   w: number;
 }
 
+// Jeden bod časového plánu (tabulka z gekoni_svetlo.jinja v HA). Mezi body
+// se světlo plynule přelévá, takže bod = začátek fáze.
+export interface LightPoint {
+  od: string;               // HH:MM
+  faze: string;
+  r: number;
+  g: number;
+  b: number;
+  w: number;
+}
+
 export type LightStatus = 'ok' | 'stale' | 'unavailable' | 'never';
 
 export interface LightResponse {
   status: LightStatus;
   state: string | null;
   plan: LightPlan | null;
+  schedule: LightPoint[] | null;
   received_at: string | null;
   stale_after_min: number;
 }
@@ -56,6 +68,15 @@ export function ensureLightTable(env: Env): Promise<void> {
        )`
     )
       .run()
+      // Sloupec schedule přibyl později (produkční tabulka vznikla bez něj). ALTER na tabulce, která
+      // ho už má, spadne na „duplicate column" — to je v pořádku.
+      .then(() =>
+        env.DB.prepare('ALTER TABLE gecko_light ADD COLUMN schedule TEXT')
+          .run()
+          .catch((e) => {
+            if (!/duplicate column/i.test(String(e))) throw e;
+          })
+      )
       .then(() => undefined)
       .catch((e) => {
         ready = null;
@@ -108,6 +129,36 @@ export function sanitizePlan(raw: unknown): LightPlan | null {
     return null;
   }
   return { faze, faze_od, faze_cislo, dalsi_faze, dalsi_od, prubeh_prechodu_pct: prubeh, r, g, b, w };
+}
+
+/**
+ * Tabulka plánu z HA: seznam [HH:MM, R, G, B, W, název] (nebo objektů se
+ * stejnými poli). Neplatné body vypadnou, výsledek je seřazený podle času.
+ */
+export function sanitizeSchedule(raw: unknown): LightPoint[] | null {
+  let list = raw;
+  if (typeof list === 'string') {
+    try {
+      list = JSON.parse(list);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(list)) return null;
+  const out: LightPoint[] = [];
+  for (const item of list.slice(0, 48)) {
+    const o = Array.isArray(item)
+      ? { od: item[0], r: item[1], g: item[2], b: item[3], w: item[4], faze: item[5] }
+      : (item as Record<string, unknown> | null);
+    if (!o || typeof o !== 'object') continue;
+    const od = clean(o.od, 5);
+    const faze = clean(o.faze, 80);
+    const [r, g, b, w] = [o.r, o.g, o.b, o.w].map((x) => intIn(x, 0, 100));
+    if (!HHMM.test(od) || !faze || r === null || g === null || b === null || w === null) continue;
+    out.push({ od, faze, r, g, b, w });
+  }
+  out.sort((a, b) => a.od.localeCompare(b.od));
+  return out.length ? out : null;
 }
 
 /** Stavy, kterými HA říká „hodnotu nemám". */

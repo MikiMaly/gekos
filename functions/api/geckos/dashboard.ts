@@ -8,6 +8,8 @@ import type {
   SheddingEvent,
 } from '../../_lib/types';
 import { pragueLogicalDateString, pragueLogicalTodayRange } from '../../_lib/time';
+import { DEFAULT_MISTER, misterCycles, type MisterCycle, type MisterSettings } from '../../_lib/mister';
+import { loadMister } from './mister';
 
 const CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'antib', 'mast'];
 
@@ -32,6 +34,7 @@ interface DashboardResponse {
     vecer: MistingSlot;
     nahodne: { count: number; latest_ts: string | null; latest_source: MistingSource | null };
   };
+  mister: { settings: MisterSettings; cycles: MisterCycle[] };
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
@@ -119,10 +122,20 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
     }
   }
 
+  // Nastavení rosiče: když by tabulka zlobila, dashboard kvůli tomu nespadne
+  // a ukáže výchozí hodnoty.
+  let misterSettings: MisterSettings;
+  try {
+    misterSettings = await loadMister(env);
+  } catch {
+    misterSettings = { ...DEFAULT_MISTER };
+  }
+
   const response: DashboardResponse = {
     date_prague: pragueLogicalDateString(),
     geckos: byGecko,
     misting_today,
+    mister: { settings: misterSettings, cycles: misterCycles(misterSettings) },
   };
   return Response.json(response);
 };

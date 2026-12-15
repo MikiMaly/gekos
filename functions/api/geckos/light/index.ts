@@ -10,25 +10,28 @@ import {
   isUnavailableState,
   LIGHT_STALE_AFTER_MIN,
   sanitizePlan,
+  sanitizeSchedule,
   type LightResponse,
 } from '../../../_lib/light';
 
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   await ensureLightTable(env);
   const row = await env.DB.prepare(
-    `SELECT state, plan, received_at FROM gecko_light WHERE id = 1`
-  ).first<{ state: string; plan: string | null; received_at: string }>();
+    `SELECT state, plan, schedule, received_at FROM gecko_light WHERE id = 1`
+  ).first<{ state: string; plan: string | null; schedule: string | null; received_at: string }>();
 
   const out: LightResponse = {
     status: 'never',
     state: null,
     plan: null,
+    schedule: null,
     received_at: null,
     stale_after_min: LIGHT_STALE_AFTER_MIN,
   };
   if (row) {
     out.state = row.state;
     out.plan = sanitizePlan(row.plan);
+    out.schedule = sanitizeSchedule(row.schedule);
     out.received_at = row.received_at;
     const ageMin = (Date.now() - Date.parse(row.received_at)) / 60000;
     if (isUnavailableState(row.state) || !out.plan) out.status = 'unavailable';

@@ -1,3 +1,5 @@
+import { MISTER_SINCE } from './mister';
+
 export type GeckoSlug = 'bily' | 'bezovy' | 'hnedy';
 
 export type CareCategory = 'cvrcci' | 'banan' | 'antib' | 'mast';
@@ -5,18 +7,14 @@ export type CareCategory = 'cvrcci' | 'banan' | 'antib' | 'mast';
 export type PartOfDay = 'rano' | 'vecer' | 'nahodne';
 
 // 'manual' = naklikané v appce nebo odkliknuté z Telegramu
-// 'auto'   = zápis automatického rosiče (viz AUTO_MISTER_* v cron/src/index.ts)
+// 'auto'   = zápis automatického rosiče (cron podle nastavení rosiče, functions/_lib/mister.ts)
 export type MistingSource = 'manual' | 'auto';
 
-// Automatický rosič na časovači. Jediná runtime hodnota v tomhle modulu —
-// potřebuje ji UI (odznak ve widgetu, filtr v historii) i Functions.
-// POZOR: cron worker má vlastní kopii (AUTO_MISTER_* v cron/src/index.ts),
-// protože se deployuje zvlášť a nesdílí bundle. Měníš tady → měň i tam.
+// Automatický rosič na časovači. Tady zůstává jen den, odkdy visí v teráriu;
+// interval, délka cyklu a časy se nastavují v hubu (karta Mlžení), viz
+// functions/_lib/mister.ts a tabulka mister_settings. Cron čte totéž.
 export const AUTO_MISTER = {
-  since: '2026-06-01',        // první den, kdy rosič visel v teráriu
-  intervalHours: 8,
-  durationSec: 45,
-  cycleHoursPrague: [6, 14, 22],  // 06:00 → rano, 14:00 → nahodne, 22:00 → vecer
+  since: MISTER_SINCE,        // první den, kdy rosič visel v teráriu
 } as const;
 
 export interface Gecko {

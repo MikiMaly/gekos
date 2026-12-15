@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { Cloud, Sun, Moon, Sparkles, Check, X, Plus, Minus, Undo2, ArrowRight, Bot } from 'lucide-react';
 import { Link } from 'react-router';
 import type { MistingEvent, PartOfDay } from '../lib/types';
-import { AUTO_MISTER } from '../lib/types';
 import type { DashboardResponse } from '../lib/api';
 import { api } from '../lib/api';
+import MisterSettings from './MisterSettings';
 import { formatTime, PART_OF_DAY_LABELS } from '../lib/format';
 import { pragueLogicalDateString, pragueWallTimeToUtc } from '../lib/time';
 
 interface Props {
   today: DashboardResponse['misting_today'];
+  mister: DashboardResponse['mister'];
   onChange: () => void;
 }
 
@@ -24,7 +25,7 @@ const SLOT_HOUR: Record<Exclude<PartOfDay, 'nahodne'>, number> = {
   vecer: 22,
 };
 
-export default function MistingWidget({ today, onChange }: Props) {
+export default function MistingWidget({ today, mister, onChange }: Props) {
   const [pending, setPending] = useState<PartOfDay | null>(null);
   const [lastCreated, setLastCreated] = useState<MistingEvent | null>(null);
 
@@ -162,12 +163,7 @@ export default function MistingWidget({ today, onChange }: Props) {
         </Link>
       </header>
 
-      <p className="flex items-start gap-1.5 text-[11px] leading-snug text-muted-foreground mb-3">
-        <Bot className="w-3.5 h-3.5 shrink-0" />
-        Rosič jede každých {AUTO_MISTER.intervalHours} h po {AUTO_MISTER.durationSec} s
-        ({AUTO_MISTER.cycleHoursPrague.map((h) => `${h}:00`).join(' · ')}). Ruční kapku
-        navíc zapiš jako náhodnou.
-      </p>
+      <MisterSettings mister={mister} onChange={onChange} />
 
       <div className="flex flex-col">
         {(['rano', 'vecer', 'nahodne'] as PartOfDay[]).map(row)}

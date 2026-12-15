@@ -6,11 +6,13 @@
 // cestu pouští přes TOKEN_PATHS. Token umí jen přepsat jeden řádek
 // gecko_light, nic jiného v gekos ani v hubu.
 //
-// Tělo JSON: { "state": "<stav snímače>", "plan": { …atribut plan… } }
-// (plan smí být i JSON řetězec). Uloží se jen známá pole, viz sanitizePlan.
+// Tělo JSON: { "state": "<stav snímače>", "plan": { …atribut plan… },
+//             "schedule": [["08:15", R, G, B, W, "tma"], …] }
+// (plan a schedule smí být i JSON řetězce). Uloží se jen známá pole,
+// viz sanitizePlan a sanitizeSchedule. Schedule je nepovinný.
 
 import type { Env } from '../../../_lib/env';
-import { ensureLightTable, sameHex, sanitizePlan, sha256Hex } from '../../../_lib/light';
+import { ensureLightTable, sameHex, sanitizePlan, sanitizeSchedule, sha256Hex } from '../../../_lib/light';
 
 const MAX_BODY = 8 * 1024;
 
@@ -38,7 +40,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return Response.json({ error: 'bad_body' }, { status: 400 });
   }
-  const body = raw as { state?: unknown; plan?: unknown };
+  const body = raw as { state?: unknown; plan?: unknown; schedule?: unknown };
   const state = String(body.state ?? '')
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -47,15 +49,16 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   // Neplatný plán neodmítám: i „snímač nemá hodnotu" je zpráva, kterou má
   // dashboard ukázat. GET z plan = null udělá status 'unavailable'.
   const plan = sanitizePlan(body.plan);
+  const schedule = sanitizeSchedule(body.schedule);
 
   await ensureLightTable(env);
   await env.DB.prepare(
-    `INSERT INTO gecko_light (id, state, plan, received_at) VALUES (1, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET state = excluded.state, plan = excluded.plan,
+    `INSERT INTO gecko_light (id, state, plan, schedule, received_at) VALUES (1, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET state = excluded.state, plan = excluded.plan, schedule = excluded.schedule,
                                    received_at = excluded.received_at`
   )
-    .bind(state, plan ? JSON.stringify(plan) : null, new Date().toISOString())
+    .bind(state, plan ? JSON.stringify(plan) : null, schedule ? JSON.stringify(schedule) : null, new Date().toISOString())
     .run();
 
-  return Response.json({ ok: true, plan_ok: plan !== null });
+  return Response.json({ ok: true, plan_ok: plan !== null, schedule_points: schedule?.length ?? 0 });
 };

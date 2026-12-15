@@ -12,6 +12,7 @@ import type {
   MistingSource,
   SheddingEvent,
 } from './types';
+import type { MisterCycle, MisterSettings } from '../../functions/_lib/mister';
 
 const BASE = '/api/geckos';
 
@@ -93,6 +94,11 @@ export const api = {
       req<{ deleted: number }>(`/misting?id=${id}`, { method: 'DELETE' }),
   },
   dashboard: () => req<DashboardResponse>('/dashboard'),
+  mister: {
+    get: () => req<MisterResponse>('/mister'),
+    save: (body: Omit<MisterSettings, 'updated_at'>) =>
+      req<MisterResponse>('/mister', { method: 'PUT', body: JSON.stringify(body) }),
+  },
   dayNotes: {
     list: (params?: { date?: string; from?: string; to?: string; gecko?: GeckoSlug }) => {
       const qs = new URLSearchParams();
@@ -134,6 +140,12 @@ export interface DashboardResponse {
     vecer: MistingSlot;
     nahodne: { count: number; latest_ts: string | null; latest_source: MistingSource | null };
   };
+  mister: MisterResponse;
+}
+
+export interface MisterResponse {
+  settings: MisterSettings;
+  cycles: MisterCycle[];
 }
 
 // Fáze světla gekonů z Home Assistanta (GET /api/geckos/light). Shodné
@@ -151,10 +163,20 @@ export interface LightPlan {
   w: number;
 }
 
+export interface LightPoint {
+  od: string;
+  faze: string;
+  r: number;
+  g: number;
+  b: number;
+  w: number;
+}
+
 export interface LightResponse {
   status: 'ok' | 'stale' | 'unavailable' | 'never';
   state: string | null;
   plan: LightPlan | null;
+  schedule: LightPoint[] | null;
   received_at: string | null;
   stale_after_min: number;
 }
