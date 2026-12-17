@@ -17,7 +17,7 @@ CREATE TABLE care_events (
   id        INTEGER PRIMARY KEY,
   gecko_id  INTEGER NOT NULL REFERENCES geckos(id),
   ts        TEXT    NOT NULL,
-  category  TEXT    NOT NULL CHECK(category IN ('cvrcci','banan','antib','mast')),
+  category  TEXT    NOT NULL CHECK(category IN ('cvrcci','banan','kase','antib','mast')),
   count     INTEGER NOT NULL DEFAULT 1 CHECK(count > 0),
   note      TEXT
 );

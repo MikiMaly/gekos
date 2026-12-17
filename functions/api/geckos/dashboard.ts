@@ -11,7 +11,7 @@ import { pragueLogicalDateString, pragueLogicalTodayRange } from '../../_lib/tim
 import { DEFAULT_MISTER, misterCycles, type MisterCycle, type MisterSettings } from '../../_lib/mister';
 import { loadMister } from './mister';
 
-const CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'antib', 'mast'];
+const CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'kase', 'antib', 'mast'];
 
 interface DashboardGecko {
   gecko: Gecko;
@@ -85,7 +85,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   const byGecko: DashboardGecko[] = geckos.map((g) => {
     const today_events = todayEvents.filter((e) => e.gecko_id === g.id);
     const last_event_per_category: Record<CareCategory, CareEvent | null> = {
-      cvrcci: null, banan: null, antib: null, mast: null,
+      cvrcci: null, banan: null, kase: null, antib: null, mast: null,
     };
     for (const ev of lastEvents) {
       if (ev.gecko_id === g.id && CATEGORIES.includes(ev.category)) {

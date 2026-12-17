@@ -162,7 +162,7 @@ async function feedingStaleness(env: Env): Promise<Array<{ gecko: GeckoRow; days
   for (const g of geckos) {
     const row = await env.DB.prepare(
       `SELECT MAX(ts) AS last_ts FROM care_events
-       WHERE gecko_id = ? AND category IN ('cvrcci','banan')`
+       WHERE gecko_id = ? AND category IN ('cvrcci','banan','kase')`
     )
       .bind(g.id)
       .first<{ last_ts: string | null }>();

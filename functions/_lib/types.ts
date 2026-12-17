@@ -2,7 +2,7 @@ import { MISTER_SINCE } from './mister';
 
 export type GeckoSlug = 'bily' | 'bezovy' | 'hnedy';
 
-export type CareCategory = 'cvrcci' | 'banan' | 'antib' | 'mast';
+export type CareCategory = 'cvrcci' | 'banan' | 'kase' | 'antib' | 'mast';
 
 export type PartOfDay = 'rano' | 'vecer' | 'nahodne';
 

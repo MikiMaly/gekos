@@ -10,11 +10,12 @@ const DAY_NAMES = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
 const CATEGORY_EMOJI: Record<CareCategory, string> = {
   cvrcci: '🦗',
   banan: '🍌',
+  kase: '🥣',
   antib: '💊',
   mast: '🧴',
 };
 
-const CATEGORY_ORDER: CareCategory[] = ['cvrcci', 'banan', 'antib', 'mast'];
+const CATEGORY_ORDER: CareCategory[] = ['cvrcci', 'banan', 'kase', 'antib', 'mast'];
 
 type Band = 'top' | 'mid' | 'bot';
 

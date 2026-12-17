@@ -12,7 +12,7 @@ kontrolu nemají a **nesmí se nasazovat samostatně na veřejnou adresu**; při
 ## Co tracking obsahuje
 
 - 3 gekoni rozlišení barvou: `bily`, `bezovy`, `hnedy`
-- 4 kategorie péče per gekon: `cvrcci`, `banan`, `antib` (antibiotika), `mast`
+- 5 kategorií péče per gekon: `cvrcci`, `banan`, `kase`, `antib` (antibiotika), `mast`
 - Mlžení terária — `rano` / `vecer` / `nahodne` (teráriové, ne per-gekon)
 - Historie + kalendář
 - TZ: Europe/Prague

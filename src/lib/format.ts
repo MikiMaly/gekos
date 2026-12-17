@@ -68,6 +68,7 @@ export function relativeFromNow(iso: string, now: Date = new Date()): string {
 export const CATEGORY_LABELS = {
   cvrcci: 'Cvrčci',
   banan: 'Banán',
+  kase: 'Kaše',
   antib: 'Antibiotika',
   mast: 'Mast',
 } as const;

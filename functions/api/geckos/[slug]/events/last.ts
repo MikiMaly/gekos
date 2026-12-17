@@ -1,7 +1,7 @@
 import type { Env } from '../../../../_lib/env';
 import type { CareEvent, CareCategory } from '../../../../_lib/types';
 
-const CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'antib', 'mast'];
+const CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'kase', 'antib', 'mast'];
 
 export const onRequestGet: PagesFunction<Env, 'slug'> = async ({ env, params }) => {
   const slug = params.slug as string;
@@ -25,7 +25,7 @@ export const onRequestGet: PagesFunction<Env, 'slug'> = async ({ env, params }) 
     .all<CareEvent>();
 
   const last: Record<CareCategory, CareEvent | null> = {
-    cvrcci: null, banan: null, antib: null, mast: null,
+    cvrcci: null, banan: null, kase: null, antib: null, mast: null,
   };
   for (const ev of results) {
     if (CATEGORIES.includes(ev.category)) last[ev.category] = ev;

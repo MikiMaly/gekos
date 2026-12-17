@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bug, Banana, Pill, Droplet, Plus, ChevronDown, ChevronUp, Undo2, Sparkles, AlertTriangle, Stethoscope } from 'lucide-react';
+import { Bug, Banana, Soup, Pill, Droplet, Plus, ChevronDown, ChevronUp, Undo2, Sparkles, AlertTriangle, Stethoscope } from 'lucide-react';
 import { Link } from 'react-router';
 import type { CareCategory, CareEvent, Gecko, GeckoSlug, SheddingEvent } from '../lib/types';
 import { CATEGORY_LABELS, formatTime, relativeFromNow } from '../lib/format';
@@ -8,12 +8,13 @@ import { api } from '../lib/api';
 const CATEGORY_ICONS: Record<CareCategory, typeof Bug> = {
   cvrcci: Bug,
   banan: Banana,
+  kase: Soup,
   antib: Pill,
   mast: Droplet,
 };
 
-const DEFAULT_CATEGORIES: CareCategory[] = ['cvrcci', 'banan'];
-const RESCUE_CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'antib', 'mast'];
+const DEFAULT_CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'kase'];
+const RESCUE_CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'kase', 'antib', 'mast'];
 
 interface Props {
   gecko: Gecko;

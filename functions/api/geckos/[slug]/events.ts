@@ -1,7 +1,7 @@
 import type { Env } from '../../../_lib/env';
 import type { CareEvent, CareCategory, CreateCareEventInput } from '../../../_lib/types';
 
-const CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'antib', 'mast'];
+const CATEGORIES: CareCategory[] = ['cvrcci', 'banan', 'kase', 'antib', 'mast'];
 
 async function geckoIdForSlug(env: Env, slug: string): Promise<number | null> {
   const row = await env.DB.prepare('SELECT id FROM geckos WHERE slug = ?')
